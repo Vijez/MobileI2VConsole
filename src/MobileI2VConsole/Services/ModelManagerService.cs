@@ -218,7 +218,13 @@ public class ModelManagerService : IModelManager, IDisposable
     }
 
     // Synchronous wrapper used in unit tests / legacy callers
-    public string GetModelPath(string modelName)
+    public async Task<string> GetModelPathAsync(string modelName)
+{
+    await _fileService.InitializeAsync();
+
+    var modelsDir = _fileService.GetModelsDirectory();
+    return Path.Combine(modelsDir, modelName);
+    }
     {
         return Path.Combine(FileSystem.CacheDirectory, modelName);
     }
