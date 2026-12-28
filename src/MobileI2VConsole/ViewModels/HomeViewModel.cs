@@ -136,6 +136,12 @@ else
     IsModelDownloaded = false;
     DownloadStatusText = "Model download failed";
 }
+}
+else
+{
+    IsModelDownloaded = false;
+    DownloadStatusText = "Model download failed";
+}
             }
         }
         catch (Exception ex)
