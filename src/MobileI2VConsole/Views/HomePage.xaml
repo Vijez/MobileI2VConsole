@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:MobileI2VConsole.ViewModels"
              xmlns:models="clr-namespace:MobileI2VConsole.Models"
              x:Class="MobileI2VConsole.Views.HomePage"
+             x:Name="HomePageRoot"
              x:DataType="vm:HomeViewModel"
              Title="MobileI2V"
              BackgroundColor="{StaticResource SurfaceDark}">
@@ -12,7 +13,7 @@
     <ScrollView>
         <VerticalStackLayout Spacing="16" Padding="20">
 
-            <!-- Header -->
+            <!-- HEADER -->
             <Label Text="Image to Video"
                    FontSize="28"
                    FontAttributes="Bold"
@@ -25,7 +26,7 @@
                    TextColor="Gray"
                    Margin="0,0,0,10" />
 
-            <!-- Image Preview -->
+            <!-- IMAGE PREVIEW -->
             <Border StrokeShape="RoundRectangle 16"
                     Stroke="Gray"
                     StrokeThickness="1"
@@ -33,20 +34,24 @@
                     BackgroundColor="#2A2A2A">
 
                 <Grid>
+
                     <Image Source="{Binding ImagePreview}"
                            Aspect="AspectFit"
-                           IsVisible="{Binding ImagePreview, Converter={StaticResource NotNullToBoolConverter}}" />
+                           IsVisible="{Binding ImagePreview,
+                           Converter={StaticResource NotNullToBoolConverter}}" />
 
                     <Label Text="Tap to select an image"
                            HorizontalOptions="Center"
                            VerticalOptions="Center"
                            TextColor="Gray"
                            FontSize="16"
-                           IsVisible="{Binding ImagePreview, Converter={StaticResource InverseBoolConverter}}" />
+                           IsVisible="{Binding ImagePreview,
+                           Converter={StaticResource InverseBoolConverter}}" />
+
                 </Grid>
             </Border>
 
-            <!-- Image Source Buttons -->
+            <!-- IMAGE SOURCE BUTTONS -->
             <HorizontalStackLayout Spacing="12"
                                    HorizontalOptions="Center">
 
@@ -63,9 +68,10 @@
                         TextColor="White"
                         CornerRadius="12"
                         Padding="16,10" />
+
             </HorizontalStackLayout>
 
-            <!-- Prompt Input -->
+            <!-- PROMPT INPUT -->
             <Label Text="Prompt (optional)"
                    FontSize="14"
                    FontAttributes="Bold"
@@ -78,14 +84,15 @@
                    PlaceholderColor="Gray"
                    FontSize="14" />
 
-            <!-- Prompt Templates -->
+            <!-- PROMPT TEMPLATES -->
             <Label Text="Quick Templates"
                    FontSize="12"
                    TextColor="Gray" />
 
             <CollectionView ItemsSource="{Binding PromptTemplates}"
-                            HeightRequest="50"
-                            ItemsLayout="HorizontalList">
+                            HeightRequest="55"
+                            ItemsLayout="HorizontalList"
+                            SelectionMode="None">
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:PromptTemplate">
@@ -99,7 +106,8 @@
 
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.ApplyTemplateCommand}"
+                                    Command="{Binding Source={x:Reference HomePageRoot},
+                                    Path=BindingContext.ApplyTemplateCommand}"
                                     CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
 
@@ -108,11 +116,13 @@
                                    TextColor="White" />
 
                         </Border>
+
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
+
             </CollectionView>
 
-            <!-- Model Status -->
+            <!-- MODEL STATUS -->
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="#4A90D9"
                     StrokeThickness="0.5"
@@ -134,7 +144,8 @@
                     <Button Text="Download Models"
                             Command="{Binding DownloadModelsCommand}"
                             IsVisible="{Binding IsDownloadNeeded}"
-                            IsEnabled="{Binding IsDownloading, Converter={StaticResource InverseBoolConverter}}"
+                            IsEnabled="{Binding IsDownloading,
+                            Converter={StaticResource InverseBoolConverter}}"
                             BackgroundColor="#E94560"
                             TextColor="White"
                             CornerRadius="8"
@@ -144,7 +155,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Generate Button -->
+            <!-- GENERATE VIDEO -->
             <Button Text="✨ Generate Video"
                     Command="{Binding GenerateCommand}"
                     BackgroundColor="#4A90D9"
@@ -157,4 +168,5 @@
 
         </VerticalStackLayout>
     </ScrollView>
+
 </ContentPage>
