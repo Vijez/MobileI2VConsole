@@ -21,11 +21,12 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
+          packages: 'platform-tools'
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
-
+          
       - name: Install MAUI Android workload
         run: dotnet workload install maui-android
 
