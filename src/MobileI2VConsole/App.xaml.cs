@@ -3,30 +3,62 @@ using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 using Android.Util;
 using System;
+using System.Threading.Tasks;
 
 namespace MobileI2VConsole;
 
 public partial class App : Application
 {
+    private const string LogTag = "MOBILEI2V_CRASH";
+
     public App()
+    {
+        RegisterExceptionHandlers();
+
+        try
+        {
+            InitializeComponent();
+            Log.Info(LogTag, "App InitializeComponent succeeded.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(LogTag, $"App initialization failed: {ex}");
+            throw;
+        }
+    }
+
+    private static void RegisterExceptionHandlers()
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
-            Log.Error("MOBILEI2V_CRASH",
-                e.ExceptionObject?.ToString() ?? "Unknown exception");
+            Log.Error(
+                LogTag,
+                $"Unhandled exception: {e.ExceptionObject}");
         };
 
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
-            Log.Error("MOBILEI2V_CRASH", e.Exception.ToString());
+            Log.Error(
+                LogTag,
+                $"Unobserved task exception: {e.Exception}");
+
             e.SetObserved();
         };
-
-        InitializeComponent();
     }
 
-    protected override Window CreateWindow(IActivationState? activationState)
+    protected override Window CreateWindow(
+        IActivationState? activationState)
     {
-        return new Window(new AppShell());
+        try
+        {
+            Log.Info(LogTag, "Creating application window.");
+
+            return new Window(new AppShell());
+        }
+        catch (Exception ex)
+        {
+            Log.Error(LogTag, $"Window creation failed: {ex}");
+            throw;
+        }
     }
 }
