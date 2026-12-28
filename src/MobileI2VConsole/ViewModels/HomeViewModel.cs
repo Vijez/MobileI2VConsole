@@ -41,11 +41,16 @@ public partial class HomeViewModel : ObservableObject
     private double downloadProgress;
 
     [ObservableProperty]
-    private string downloadStatusText = "Checking models...";
+    private string downloadStatusText = "Models need to be downloaded";
 
     public ObservableCollection<PromptTemplate> PromptTemplates { get; } = new();
 
     public bool IsDownloadNeeded => !IsModelDownloaded;
+
+    partial void OnIsModelDownloadedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsDownloadNeeded));
+    }
 
     public HomeViewModel(
         IMediaPickerService mediaPicker,
@@ -57,12 +62,6 @@ public partial class HomeViewModel : ObservableObject
         _modelManager = modelManager;
 
         _ = LoadPromptTemplatesAsync();
-        _ = CheckAndExtractModelsAsync();
-    }
-
-    partial void OnIsModelDownloadedChanged(bool value)
-    {
-        OnPropertyChanged(nameof(IsDownloadNeeded));
     }
 
     partial void OnSelectedImagePathChanged(string? value)
@@ -85,7 +84,6 @@ public partial class HomeViewModel : ObservableObject
                 await FileSystem.OpenAppPackageFileAsync("PromptTemplates.json");
 
             using var reader = new StreamReader(stream);
-
             var json = await reader.ReadToEndAsync();
 
             var templates =
@@ -98,9 +96,7 @@ public partial class HomeViewModel : ObservableObject
                     PromptTemplates.Clear();
 
                     foreach (var template in templates)
-                    {
                         PromptTemplates.Add(template);
-                    }
                 });
 
                 return;
@@ -108,7 +104,7 @@ public partial class HomeViewModel : ObservableObject
         }
         catch (Exception)
         {
-            // Gunakan template bawaan jika file tidak tersedia.
+            // Gunakan template bawaan.
         }
 
         MainThread.BeginInvokeOnMainThread(() =>
@@ -146,16 +142,12 @@ public partial class HomeViewModel : ObservableObject
             var result = await _mediaPicker.PickImageAsync();
 
             if (result != null)
-            {
                 SelectedImagePath = result.FullPath;
-            }
         }
         catch (Exception ex)
         {
             await Shell.Current.DisplayAlert(
-                "Image Error",
-                ex.Message,
-                "OK");
+                "Image Error", ex.Message, "OK");
         }
     }
 
@@ -167,16 +159,12 @@ public partial class HomeViewModel : ObservableObject
             var result = await _mediaPicker.CaptureImageAsync();
 
             if (result != null)
-            {
                 SelectedImagePath = result.FullPath;
-            }
         }
         catch (Exception ex)
         {
             await Shell.Current.DisplayAlert(
-                "Camera Error",
-                ex.Message,
-                "OK");
+                "Camera Error", ex.Message, "OK");
         }
     }
 
@@ -210,8 +198,7 @@ public partial class HomeViewModel : ObservableObject
             });
 
             var success = await _modelManager.DownloadModelsAsync(
-                progress,
-                CancellationToken.None);
+                progress, CancellationToken.None);
 
             IsModelDownloaded = success;
 
@@ -220,9 +207,7 @@ public partial class HomeViewModel : ObservableObject
                 : "Model download failed";
 
             if (success)
-            {
                 DownloadProgress = 1;
-            }
         }
         catch (Exception ex)
         {
@@ -245,7 +230,6 @@ public partial class HomeViewModel : ObservableObject
                 "No Image",
                 "Please select a valid image first.",
                 "OK");
-
             return;
         }
 
@@ -255,7 +239,6 @@ public partial class HomeViewModel : ObservableObject
                 "Models Not Ready",
                 "Please download the AI models first.",
                 "OK");
-
             return;
         }
 
@@ -289,9 +272,7 @@ public partial class HomeViewModel : ObservableObject
         catch (Exception ex)
         {
             await Shell.Current.DisplayAlert(
-                "Generation Error",
-                ex.Message,
-                "OK");
+                "Generation Error", ex.Message, "OK");
         }
     }
 
