@@ -1,4 +1,3 @@
-
 using Microsoft.Maui.Storage;
 using Microsoft.ML.OnnxRuntime;
 using MobileI2VConsole.Models;
