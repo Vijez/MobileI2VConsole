@@ -15,9 +15,12 @@ public partial class App : Application
     {
         RegisterExceptionHandlers();
 
+        Log.Info(LogTag, "App constructor started.");
+
         try
         {
             InitializeComponent();
+
             Log.Info(LogTag, "App InitializeComponent succeeded.");
         }
         catch (Exception ex)
@@ -49,15 +52,23 @@ public partial class App : Application
     protected override Window CreateWindow(
         IActivationState? activationState)
     {
+        Log.Info(LogTag, "CreateWindow started.");
+
         try
         {
-            Log.Info(LogTag, "Creating application window.");
+            var shell = new AppShell();
 
-            return new Window(new AppShell());
+            Log.Info(LogTag, "AppShell created successfully.");
+
+            var window = new Window(shell);
+
+            Log.Info(LogTag, "Application window created successfully.");
+
+            return window;
         }
         catch (Exception ex)
         {
-            Log.Error(LogTag, $"Window creation failed: {ex}");
+            Log.Error(LogTag, $"CreateWindow failed: {ex}");
             throw;
         }
     }
