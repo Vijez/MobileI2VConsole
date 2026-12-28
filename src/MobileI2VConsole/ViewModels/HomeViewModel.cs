@@ -47,7 +47,6 @@ public partial class HomeViewModel : ObservableObject
         _fileService = fileService;
         _modelManager = modelManager;
         LoadPromptTemplates();
-        _ = CheckAndExtractModelsAsync();
     }
 
     partial void OnSelectedImagePathChanged(string? value)
