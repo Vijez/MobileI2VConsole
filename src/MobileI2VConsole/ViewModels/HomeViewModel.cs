@@ -154,39 +154,46 @@ else
         }
     }
 
-    [RelayCommand]
-    private async Task GenerateAsync()
+    
+[RelayCommand]
+private async Task DownloadModelsAsync()
+{
+    IsDownloading = true;
+    DownloadStatusText = "Downloading models...";
+
+    try
     {
-        if (string.IsNullOrEmpty(SelectedImagePath))
+        var progress = new Progress<ModelStatus>(status =>
         {
-            await Shell.Current.DisplayAlert("No Image", "Please select an image first.", "OK");
-            return;
-        }
-
-        if (!IsModelDownloaded)
-        {
-            await Shell.Current.DisplayAlert("Models Not Ready", 
-                "Please download the AI models first.", "OK");
-            return;
-        }
-
-        var request = new GenerationRequest
-        {
-            ImagePath = SelectedImagePath,
-            Prompt = PromptText,
-            Width = 1280,
-            Height = 720,
-            FrameCount = 17,
-            Fps = 17,
-            DiffusionSteps = 2
-        };
-
-        var serialized = JsonSerializer.Serialize(request);
-        await Shell.Current.GoToAsync("generation", new Dictionary<string, object>
-        {
-            ["Request"] = serialized
+            DownloadProgress = status.DownloadProgress;
+            DownloadStatusText = $"Downloading {status.ModelName}... {status.DownloadProgress:P0}";
         });
+
+        var success = await _modelManager.DownloadModelsAsync(
+            progress, CancellationToken.None);
+
+        if (success)
+        {
+            IsModelDownloaded = true;
+            DownloadStatusText = "All models ready";
+        }
+        else
+        {
+            IsModelDownloaded = false;
+            DownloadStatusText = "Model download failed";
+        }
     }
+    catch (Exception ex)
+    {
+        IsModelDownloaded = false;
+        DownloadStatusText = $"Download failed: {ex.Message}";
+    }
+    finally
+    {
+        IsDownloading = false;
+    }
+}
+
 
     [RelayCommand]
     private async Task CheckModelStatusAsync()
