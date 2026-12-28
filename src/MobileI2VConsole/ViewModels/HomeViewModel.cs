@@ -125,9 +125,17 @@ public partial class HomeViewModel : ObservableObject
             });
 
             var success = await _modelManager.DownloadModelsAsync(progress, CancellationToken.None);
-            {
-                IsModelDownloaded = true;
-                DownloadStatusText = "All models ready";
+
+if (success)
+{
+    IsModelDownloaded = true;
+    DownloadStatusText = "All models ready";
+}
+else
+{
+    IsModelDownloaded = false;
+    DownloadStatusText = "Model download failed";
+}
             }
         }
         catch (Exception ex)
