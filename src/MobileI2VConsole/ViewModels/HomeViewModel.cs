@@ -1,3 +1,4 @@
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MobileI2VConsole.Models;
@@ -39,49 +40,63 @@ public partial class HomeViewModel : ObservableObject
 
     public bool IsDownloadNeeded => !IsModelDownloaded;
 
-    partial void OnIsModelDownloadedChanged(bool value) => OnPropertyChanged(nameof(IsDownloadNeeded));
+    partial void OnIsModelDownloadedChanged(bool value)
+        => OnPropertyChanged(nameof(IsDownloadNeeded));
 
-    public HomeViewModel(IMediaPickerService mediaPicker, IFileService fileService, IModelManager modelManager)
+    public HomeViewModel(
+        IMediaPickerService mediaPicker,
+        IFileService fileService,
+        IModelManager modelManager)
     {
         _mediaPicker = mediaPicker;
         _fileService = fileService;
         _modelManager = modelManager;
+
         LoadPromptTemplates();
     }
 
     partial void OnSelectedImagePathChanged(string? value)
     {
         if (value != null && File.Exists(value))
-        {
             ImagePreview = ImageSource.FromFile(value);
-        }
     }
 
     private void LoadPromptTemplates()
     {
         try
         {
-            // Try loading from embedded resource
-            var assembly = typeof(HomeViewModel).Assembly;
-            using var stream = FileSystem.OpenAppPackageFileAsync("PromptTemplates.json").Result;
-            if (stream != null)
+            using var stream =
+                FileSystem.OpenAppPackageFileAsync("PromptTemplates.json").Result;
+
+            using var reader = new StreamReader(stream);
+            var json = reader.ReadToEnd();
+
+            var templates =
+                JsonSerializer.Deserialize<List<PromptTemplate>>(json);
+
+            if (templates != null)
             {
-                using var reader = new StreamReader(stream);
-                var json = reader.ReadToEnd();
-                var templates = JsonSerializer.Deserialize<List<PromptTemplate>>(json);
-                if (templates != null)
-                {
-                    PromptTemplates.Clear();
-                    foreach (var t in templates)
-                        PromptTemplates.Add(t);
-                }
+                PromptTemplates.Clear();
+
+                foreach (var template in templates)
+                    PromptTemplates.Add(template);
             }
         }
-        catch(Exception ex)
+        catch
         {
-            // Fallback defaults
-            PromptTemplates.Add(new PromptTemplate { Name = "Gentle Motion", Prompt = "gentle motion, smooth and subtle movement", Icon = "🌊" });
-            PromptTemplates.Add(new PromptTemplate { Name = "Cinematic Pan", Prompt = "cinematic panning shot, slow camera movement", Icon = "🎬" });
+            PromptTemplates.Add(new PromptTemplate
+            {
+                Name = "Gentle Motion",
+                Prompt = "gentle motion, smooth and subtle movement",
+                Icon = "🌊"
+            });
+
+            PromptTemplates.Add(new PromptTemplate
+            {
+                Name = "Cinematic Pan",
+                Prompt = "cinematic panning shot, slow camera movement",
+                Icon = "🎬"
+            });
         }
     }
 
@@ -89,20 +104,18 @@ public partial class HomeViewModel : ObservableObject
     private async Task PickImageAsync()
     {
         var result = await _mediaPicker.PickImageAsync();
+
         if (result != null)
-        {
             SelectedImagePath = result.FullPath;
-        }
     }
 
     [RelayCommand]
     private async Task CaptureImageAsync()
     {
         var result = await _mediaPicker.CaptureImageAsync();
+
         if (result != null)
-        {
             SelectedImagePath = result.FullPath;
-        }
     }
 
     [RelayCommand]
@@ -116,36 +129,28 @@ public partial class HomeViewModel : ObservableObject
     {
         IsDownloading = true;
         DownloadStatusText = "Downloading models...";
+
         try
         {
             var progress = new Progress<ModelStatus>(status =>
             {
                 DownloadProgress = status.DownloadProgress;
-                DownloadStatusText = $"Downloading {status.ModelName}... {status.DownloadProgress:P0}";
+                DownloadStatusText =
+                    $"Downloading {status.ModelName}... {status.DownloadProgress:P0}";
             });
 
-            var success = await _modelManager.DownloadModelsAsync(progress, CancellationToken.None);
+            var success = await _modelManager.DownloadModelsAsync(
+                progress, CancellationToken.None);
 
-if (success)
-{
-    IsModelDownloaded = true;
-    DownloadStatusText = "All models ready";
-}
-else
-{
-    IsModelDownloaded = false;
-    DownloadStatusText = "Model download failed";
-}
-}
-else
-{
-    IsModelDownloaded = false;
-    DownloadStatusText = "Model download failed";
-}
-            }
+            IsModelDownloaded = success;
+
+            DownloadStatusText = success
+                ? "All models ready"
+                : "Model download failed";
         }
         catch (Exception ex)
         {
+            IsModelDownloaded = false;
             DownloadStatusText = $"Download failed: {ex.Message}";
         }
         finally
@@ -154,46 +159,43 @@ else
         }
     }
 
-    
-[RelayCommand]
-private async Task DownloadModelsAsync()
-{
-    IsDownloading = true;
-    DownloadStatusText = "Downloading models...";
-
-    try
+    [RelayCommand]
+    private async Task GenerateAsync()
     {
-        var progress = new Progress<ModelStatus>(status =>
+        if (string.IsNullOrEmpty(SelectedImagePath))
         {
-            DownloadProgress = status.DownloadProgress;
-            DownloadStatusText = $"Downloading {status.ModelName}... {status.DownloadProgress:P0}";
-        });
-
-        var success = await _modelManager.DownloadModelsAsync(
-            progress, CancellationToken.None);
-
-        if (success)
-        {
-            IsModelDownloaded = true;
-            DownloadStatusText = "All models ready";
+            await Shell.Current.DisplayAlert(
+                "No Image", "Please select an image first.", "OK");
+            return;
         }
-        else
-        {
-            IsModelDownloaded = false;
-            DownloadStatusText = "Model download failed";
-        }
-    }
-    catch (Exception ex)
-    {
-        IsModelDownloaded = false;
-        DownloadStatusText = $"Download failed: {ex.Message}";
-    }
-    finally
-    {
-        IsDownloading = false;
-    }
-}
 
+        if (!IsModelDownloaded)
+        {
+            await Shell.Current.DisplayAlert(
+                "Models Not Ready",
+                "Please download the AI models first.", "OK");
+            return;
+        }
+
+        var request = new GenerationRequest
+        {
+            ImagePath = SelectedImagePath,
+            Prompt = PromptText,
+            Width = 1280,
+            Height = 720,
+            FrameCount = 17,
+            Fps = 17,
+            DiffusionSteps = 2
+        };
+
+        var serialized = JsonSerializer.Serialize(request);
+
+        await Shell.Current.GoToAsync("generation",
+            new Dictionary<string, object>
+            {
+                ["Request"] = serialized
+            });
+    }
 
     [RelayCommand]
     private async Task CheckModelStatusAsync()
@@ -203,31 +205,23 @@ private async Task DownloadModelsAsync()
 
     private async Task CheckAndExtractModelsAsync()
     {
-        var statuses = _modelManager.GetAllStatus();
-        if (statuses.All(s => s.IsDownloaded))
-        {
-            IsModelDownloaded = true;
-            DownloadStatusText = "All models ready";
-            return;
-        }
-
-        // Try extracting bundled models from app package (Resources/Raw)
-        DownloadStatusText = "Extracting bundled models...";
         try
         {
-            var success = await _modelManager.DownloadModelsAsync(null);
-            if (success)
-            {
-                IsModelDownloaded = true;
-                DownloadStatusText = "All models ready";
-            }
-            else
-            {
-                DownloadStatusText = "Models need to be downloaded";
-            }
+            await _fileService.InitializeAsync();
+
+            var statuses = _modelManager.GetAllStatus();
+
+            IsModelDownloaded = statuses.All(status =>
+                File.Exists(_modelManager.GetModelPathAsync(
+                    status.ModelName).GetAwaiter().GetResult()));
+
+            DownloadStatusText = IsModelDownloaded
+                ? "All models ready"
+                : "Models need to be downloaded";
         }
         catch
         {
+            IsModelDownloaded = false;
             DownloadStatusText = "Models need to be downloaded";
         }
     }
