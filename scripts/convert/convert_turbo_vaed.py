@@ -190,26 +190,71 @@ def convert_turbo_vaed(
     # Step 4: Load state dict (strip "decoder." prefix)
     # ------------------------------------------------------------------
     logger.info("Loading checkpoint ...")
-    state_dict = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    state_dict = torch.load(
+        ckpt_path,
+        map_location="cpu",
+        weights_only=True,
+    )
 
-    # The full model state dict has keys like "decoder.conv_in.conv.weight".
-    # Our standalone decoder expects "conv_in.conv.weight".  Strip the prefix.
-    decoder_keys: Dict[str, torch.Tensor] = {}
-    for k, v in state_dict.items():
-        if k.startswith("decoder."):
-            decoder_keys[k[len("decoder."):]] = v
+    if not isinstance(state_dict, dict):
+        raise RuntimeError("Invalid checkpoint.")
 
-    if not decoder_keys:
-        logger.warning(
-            "No keys with 'decoder.' prefix found — trying raw state dict"
+    has_prefix = any(
+        isinstance(k, str) and k.startswith("decoder.")
+        for k in state_dict
+    )
+
+    if has_prefix:
+        decoder_keys = {
+            k[len("decoder."):]: v
+            for k, v in state_dict.items()
+            if isinstance(k, str) and k.startswith("decoder.")
+        }
+    else:
+        decoder_keys = dict(state_dict)
+
+    decoder_keys.pop("latents_mean", None)
+    decoder_keys.pop("latents_std", None)
+
+    projection_keys = {
+        "aligned_feature_projection_heads.0.0.conv.weight",
+        "aligned_feature_projection_heads.0.0.conv.bias",
+        "aligned_feature_projection_heads.0.1.conv.weight",
+        "aligned_feature_projection_heads.0.1.conv.bias",
+    }
+
+    actual_projection_keys = {
+        k for k in decoder_keys
+        if k.startswith("aligned_feature_projection_heads.")
+    }
+
+    if actual_projection_keys not in (set(), projection_keys):
+        raise RuntimeError("Unexpected projection keys.")
+
+    for k in actual_projection_keys:
+        decoder_keys.pop(k)
+
+    model_keys = decoder.state_dict()
+    missing = set(model_keys) - set(decoder_keys)
+    unexpected = set(decoder_keys) - set(model_keys)
+
+    shape_errors = [
+        k for k in model_keys.keys() & decoder_keys.keys()
+        if model_keys[k].shape != decoder_keys[k].shape
+    ]
+
+    if missing or unexpected or shape_errors:
+        raise RuntimeError(
+            f"Checkpoint mismatch: missing={missing}, "
+            f"unexpected={unexpected}, shape_errors={shape_errors}"
         )
-        decoder_keys = state_dict
 
-    missing, unexpected = decoder.load_state_dict(decoder_keys, strict=False)
-    if missing:
-        logger.warning("Missing keys (%d): %s", len(missing), missing[:8])
-    if unexpected:
-        logger.info("Unexpected keys (expected — encoder/non-decoder): %d", len(unexpected))
+    decoder.load_state_dict(decoder_keys, strict=True)
+
+    logger.info(
+        "Successfully loaded %d decoder parameters.",
+        len(model_keys),
+    )
 
     decoder.to(device, dtype=torch_dtype)
     decoder.eval()
